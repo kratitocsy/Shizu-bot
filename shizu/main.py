@@ -2,6 +2,7 @@ import asyncio
 import html
 import logging
 import os
+import time
 
 from pyrogram import Client, filters, idle
 from pyrogram.enums import ChatMemberStatus, ParseMode
@@ -10,7 +11,7 @@ from pytgcalls import PyTgCalls
 
 from . import db, ytdl
 from .config import (AD_EVERY, AD_MEDIA_DIR, API_HASH, API_ID, BOT_NAME, BOT_TOKEN, MAX_DURATION,
-                     OWNER_IDS, SESSION_STRING)
+                     MAX_STREAMS, OWNER_IDS, SESSION_STRING)
 from .player import Busy, Player
 
 # py-tgcalls grabs the current event loop when it is created, so create ONE loop up front
@@ -26,6 +27,7 @@ assistant = Client("shizu_assistant", api_id=API_ID, api_hash=API_HASH, session_
 call = PyTgCalls(assistant)
 player = Player(bot, call)
 assistant_id = 0
+STARTED = time.time()
 GROUPS = filters.group
 
 
@@ -75,7 +77,7 @@ async def start(_, m: Message):
         f"<b>{BOT_NAME}</b> — music for your voice chats.\n\n"
         "Add me to a group, make me <b>admin</b> (with <i>invite users</i>), start a voice chat, then:\n"
         "/play <i>song name or link</i>\n/pause · /resume · /skip · /stop · /queue\n\n"
-        + ("Owner: /addad /ads /adon /adoff /delad" if m.from_user and m.from_user.id in OWNER_IDS else ""))
+        + ("Owner: /addad /ads /adon /adoff /delad /stats" if m.from_user and m.from_user.id in OWNER_IDS else ""))
 
 
 @bot.on_message(filters.command("play") & GROUPS)
@@ -227,6 +229,36 @@ async def ads(_, m: Message):
     await m.reply_text("\n".join(
         f"#{a['id']} {'🟢' if a['active'] else '⚪️'} <b>{html.escape(a['title'])}</b> — {a['plays']} plays"
         for a in rows))
+
+
+@bot.on_message(filters.command("stats") & owner)
+async def stats(_, m: Message):
+    active = [(cid, s) for cid, s in player.chats.items() if s.current]
+    queued = sum(len(s.queue) for s in player.chats.values())
+    up = int(time.time() - STARTED)
+    lines = [f"<b>{BOT_NAME} stats</b>",
+             f"Uptime: {up // 3600}h {up % 3600 // 60}m",
+             f"Streaming now: <b>{len(active)}</b> / {MAX_STREAMS} max",
+             f"Songs waiting in queues: {queued}",
+             f"Ads: {sum(1 for a in await db.list_ads() if a['active'])} active"
+             + (f" (one every {AD_EVERY} songs)" if AD_EVERY else " (ads off)")]
+    try:
+        import psutil
+        me = psutil.Process()
+        ff = sum(1 for c in me.children(recursive=True) if "ffmpeg" in c.name().lower())
+        lines += [f"Bot memory: {me.memory_info().rss / 1e6:.0f} MB | ffmpeg processes: {ff}",
+                  f"System CPU: {psutil.cpu_percent(interval=0.5):.0f}% | RAM used: {psutil.virtual_memory().percent:.0f}%"]
+    except ImportError:
+        lines.append("(run `pip install psutil` for CPU/RAM numbers)")
+    if active:
+        lines.append("\n<b>Playing:</b>")
+        for cid, s in active[:10]:
+            try:
+                name = (await bot.get_chat(cid)).title or str(cid)
+            except Exception:
+                name = str(cid)
+            lines.append(f"• {html.escape(name)}: {html.escape(s.current.title[:40])}")
+    await m.reply_text("\n".join(lines))
 
 
 def _ad_id(m: Message):
