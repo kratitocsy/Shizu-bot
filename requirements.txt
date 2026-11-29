@@ -1,4 +1,4 @@
-pyrofork>=2.3.40
+kurigram>=2.2.0
 tgcrypto>=1.2.5
 py-tgcalls>=2.1.0
 yt-dlp>=2024.10.7

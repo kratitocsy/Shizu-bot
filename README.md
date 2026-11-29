@@ -33,6 +33,9 @@ skipped automatically so music never stalls. `AD_EVERY=0` turns ads off.
 - If YouTube blocks the server IP, set `COOKIES_FILE` (cookies.txt) and/or `PROXY`.
 - Streaming YouTube audio with ads in front may violate YouTube's terms; consider licensed music for a public bot.
 
+## Library note
+The bot uses `kurigram` (a maintained Pyrogram fork). `pyrofork` did not receive updates for bots on some setups, so do not swap it back.
+
 ## Status
 Written and import/unit-checked offline (card rendering, ad rotation DB). Not yet run against live
 Telegram — expect to fix small issues on first real run (py-tgcalls API versions move quickly).
