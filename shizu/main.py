@@ -13,6 +13,11 @@ from .config import (AD_EVERY, AD_MEDIA_DIR, API_HASH, API_ID, BOT_NAME, BOT_TOK
                      OWNER_IDS, SESSION_STRING)
 from .player import Busy, Player
 
+# py-tgcalls grabs the current event loop when it is created, so create ONE loop up front
+# and run everything on it (asyncio.run() would make a second, different loop).
+loop = asyncio.new_event_loop()
+asyncio.set_event_loop(loop)
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("shizu")
 
@@ -258,4 +263,4 @@ async def main():
     await bot.stop()
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    loop.run_until_complete(main())
