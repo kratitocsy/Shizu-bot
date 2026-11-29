@@ -1,5 +1,6 @@
 import asyncio
 import html
+import logging
 from dataclasses import dataclass, field
 
 from pyrogram import Client
@@ -12,6 +13,7 @@ from .card import make_card
 from .config import AD_EVERY, BOT_NAME, MAX_STREAMS, TAGLINE, AUDIO_QUALITY
 from .ytdl import Track, fmt_time, fresh_stream_url
 
+log = logging.getLogger("shizu.player")
 QUALITY = getattr(AudioQuality, AUDIO_QUALITY, AudioQuality.LOW)
 
 
@@ -140,12 +142,13 @@ class Player:
                 )
             except Exception as e:
                 name = type(e).__name__
+                log.exception("play failed for %r", track.title)
                 if track.is_ad:
                     continue  # a broken ad must never block music
                 if s.current is None and name in ("NoActiveGroupCall", "GroupCallNotFound"):
                     s.queue.clear()
                     raise
-                await self.bot.send_message(chat_id, f"⚠️ Couldn't play <b>{html.escape(track.title)}</b>: {name}")
+                await self.bot.send_message(chat_id, f"⚠️ Couldn't play <b>{html.escape(track.title)}</b>: {name}: {html.escape(str(e)[:200])}")
                 continue
             s.current, s.paused = track, False
             await self._send_card(chat_id, s)

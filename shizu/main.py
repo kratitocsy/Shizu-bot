@@ -99,7 +99,8 @@ async def play(_, m: Message):
     except Exception as e:
         if type(e).__name__ in ("NoActiveGroupCall", "GroupCallNotFound"):
             return await status.edit_text("Start a voice chat in this group first, then try again.")
-        return await status.edit_text(f"Error: {type(e).__name__}")
+        log.exception("play command failed")
+        return await status.edit_text(f"Error: {type(e).__name__}: {html.escape(str(e)[:200])}")
     if pos:
         await status.edit_text(f"✅ Queued #{pos}: <b>{html.escape(track.title)}</b>")
     else:
