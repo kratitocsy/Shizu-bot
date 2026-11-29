@@ -1,5 +1,6 @@
 import asyncio
 import html
+import logging
 import os
 
 from pyrogram import Client, filters, idle
@@ -12,12 +13,23 @@ from .config import (AD_EVERY, AD_MEDIA_DIR, API_HASH, API_ID, BOT_NAME, BOT_TOK
                      OWNER_IDS, SESSION_STRING)
 from .player import Busy, Player
 
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+log = logging.getLogger("shizu")
+
 bot = Client("shizu_bot", api_id=API_ID, api_hash=API_HASH, bot_token=BOT_TOKEN, parse_mode=ParseMode.HTML)
 assistant = Client("shizu_assistant", api_id=API_ID, api_hash=API_HASH, session_string=SESSION_STRING, parse_mode=ParseMode.HTML)
 call = PyTgCalls(assistant)
 player = Player(bot, call)
 assistant_id = 0
 GROUPS = filters.group
+
+
+# ---------- debug: log every message the bot receives ----------
+@bot.on_message(group=-1)
+async def _log_incoming(_, m: Message):
+    who = m.from_user.id if m.from_user else None
+    log.info("incoming chat=%s(%s) from=%s text=%r", m.chat.id, m.chat.type.name, who, (m.text or m.caption or "")[:60])
+    m.continue_propagation()
 
 
 # ---------- helpers ----------
