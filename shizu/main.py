@@ -16,7 +16,7 @@ from .player import Busy, Player
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("shizu")
 
-bot = Client("shizu_bot", api_id=API_ID, api_hash=API_HASH, bot_token=BOT_TOKEN, parse_mode=ParseMode.HTML)
+bot = Client("shizu_bot", api_id=API_ID, api_hash=API_HASH, bot_token=BOT_TOKEN, parse_mode=ParseMode.HTML, in_memory=True)
 assistant = Client("shizu_assistant", api_id=API_ID, api_hash=API_HASH, session_string=SESSION_STRING, parse_mode=ParseMode.HTML)
 call = PyTgCalls(assistant)
 player = Player(bot, call)
