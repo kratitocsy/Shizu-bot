@@ -245,7 +245,14 @@ async def main():
     await assistant.start()
     await call.start()
     assistant_id = (await assistant.get_me()).id
-    print(f"{BOT_NAME} is up. assistant={assistant_id}")
+    me = await bot.get_me()
+    print(f"{BOT_NAME} is up. bot=@{me.username} (id {me.id}) assistant={assistant_id}")
+    for uid in OWNER_IDS:  # proves the token works and tells you which bot this is
+        try:
+            await bot.send_message(uid, f"✅ @{me.username} is online. Send /start to test.")
+            print(f"startup DM sent to owner {uid}")
+        except Exception as e:
+            print(f"startup DM to owner {uid} failed: {type(e).__name__}: {e}")
     await idle()
     await bot.stop()
 
