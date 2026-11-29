@@ -1,3 +1,5 @@
+import os
+
 import aiosqlite
 
 from .config import DB_PATH
@@ -18,6 +20,7 @@ CREATE TABLE IF NOT EXISTS ads (
 
 
 async def init():
+    os.makedirs(os.path.dirname(os.path.abspath(DB_PATH)), exist_ok=True)
     async with aiosqlite.connect(DB_PATH) as db:
         await db.executescript(SCHEMA)
         await db.commit()

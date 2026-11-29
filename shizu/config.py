@@ -14,8 +14,13 @@ TAGLINE = os.getenv("TAGLINE", "Crafted to be heard. Built to be felt.")
 MAX_DURATION = int(os.getenv("MAX_DURATION_MIN", "20")) * 60
 DB_PATH = os.getenv("DB_PATH", "shizu.db")
 DOWNLOAD_DIR = "downloads"
-AD_MEDIA_DIR = "media/ads"
+AD_MEDIA_DIR = os.getenv("AD_MEDIA_DIR", "media/ads")
 FONT_PATH = os.getenv("FONT_PATH", "")
+# Low-memory friendly knobs (good for tiny free hosts)
+MAX_STREAMS = int(os.getenv("MAX_STREAMS", "5"))          # concurrent voice chats
+AUDIO_QUALITY = os.getenv("AUDIO_QUALITY", "LOW").upper()  # LOW | MEDIUM | HIGH
+COOKIES_FILE = os.getenv("COOKIES_FILE", "")               # yt-dlp cookies.txt (avoids YouTube bot checks)
+PROXY = os.getenv("PROXY", "")                             # optional proxy for yt-dlp only
 
 os.makedirs(DOWNLOAD_DIR, exist_ok=True)
 os.makedirs(AD_MEDIA_DIR, exist_ok=True)

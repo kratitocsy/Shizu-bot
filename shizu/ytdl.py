@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 import yt_dlp
 
-from .config import DOWNLOAD_DIR
+from .config import COOKIES_FILE, DOWNLOAD_DIR, PROXY
 
 
 @dataclass
@@ -30,6 +30,10 @@ def fmt_time(sec: int) -> str:
 
 
 _BASE = {"quiet": True, "no_warnings": True, "noplaylist": True}
+if COOKIES_FILE:
+    _BASE["cookiefile"] = COOKIES_FILE
+if PROXY:
+    _BASE["proxy"] = PROXY
 
 
 def _search(query: str) -> Track | None:

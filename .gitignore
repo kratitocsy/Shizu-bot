@@ -4,4 +4,5 @@ __pycache__/
 downloads/
 media/
 *.db
+data/
 .venv/

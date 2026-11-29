@@ -1,0 +1,11 @@
+services:
+  shizu:
+    build: .
+    restart: always
+    env_file: .env
+    volumes:
+      - ./data:/app/data        # sqlite db + ad audio live here
+    environment:
+      DB_PATH: /app/data/shizu.db
+      AD_MEDIA_DIR: /app/data/ads
+    mem_limit: 900m
