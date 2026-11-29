@@ -24,3 +24,7 @@ PROXY = os.getenv("PROXY", "")                             # optional proxy for 
 
 os.makedirs(DOWNLOAD_DIR, exist_ok=True)
 os.makedirs(AD_MEDIA_DIR, exist_ok=True)
+
+# Video (/vplay) is much heavier than audio: keep these low on small machines
+VIDEO_QUALITY = os.getenv("VIDEO_QUALITY", "360").strip()      # 360 | 480 | 720
+MAX_VIDEO_STREAMS = int(os.getenv("MAX_VIDEO_STREAMS", "2"))   # concurrent video chats

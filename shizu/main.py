@@ -76,23 +76,33 @@ async def start(_, m: Message):
     await m.reply_text(
         f"<b>{BOT_NAME}</b> — music for your voice chats.\n\n"
         "Add me to a group, make me <b>admin</b> (with <i>invite users</i>), start a voice chat, then:\n"
-        "/play <i>song name or link</i>\n/pause · /resume · /skip · /stop · /queue\n\n"
+        "/play <i>song name or link</i> · /vplay <i>video</i>\n/pause · /resume · /skip · /stop · /queue\n\n"
         + ("Owner: /addad /ads /adon /adoff /delad /stats" if m.from_user and m.from_user.id in OWNER_IDS else ""))
 
 
 @bot.on_message(filters.command("play") & GROUPS)
 async def play(_, m: Message):
+    await _play(m, video=False)
+
+
+@bot.on_message(filters.command("vplay") & GROUPS)
+async def vplay(_, m: Message):
+    await _play(m, video=True)
+
+
+async def _play(m: Message, video: bool):
+    cmd = "vplay" if video else "play"
     query = " ".join(m.command[1:]).strip()
     if not query and m.reply_to_message:
         query = (m.reply_to_message.text or "").strip()
     if not query:
-        return await m.reply_text("Usage: /play <song name or link>")
+        return await m.reply_text(f"Usage: /{cmd} <song or video name, or a link>")
     status = await m.reply_text("🔎 Searching…")
     if not await ensure_assistant(m.chat.id):
         return await status.edit_text(
             "I couldn't add my assistant account. Make me admin with <b>Invite users</b>, "
             "or add the assistant manually.")
-    track = await ytdl.search(query)
+    track = await ytdl.search(query, video)
     if not track:
         return await status.edit_text("Nothing found.")
     if track.duration and track.duration > MAX_DURATION:
@@ -101,8 +111,9 @@ async def play(_, m: Message):
     track.extra["uid"] = m.from_user.id if m.from_user else 0
     try:
         pos = await player.add(m.chat.id, track)
-    except Busy:
-        return await status.edit_text("I'm busy in too many chats right now. Try again in a bit.")
+    except Busy as e:
+        why = "too many video chats right now" if e.args else "too many chats right now"
+        return await status.edit_text(f"I'm busy: {why}. Try again in a bit.")
     except Exception as e:
         if type(e).__name__ in ("NoActiveGroupCall", "GroupCallNotFound"):
             return await status.edit_text("Start a voice chat in this group first, then try again.")

@@ -6,15 +6,18 @@ from dataclasses import dataclass, field
 from pyrogram import Client
 from pyrogram.types import InlineKeyboardButton as Btn, InlineKeyboardMarkup as Markup
 from pytgcalls import PyTgCalls, filters
-from pytgcalls.types import AudioQuality, MediaStream
+from pytgcalls.types import AudioQuality, MediaStream, VideoQuality
 
 from . import db
 from .card import make_card
-from .config import AD_EVERY, BOT_NAME, MAX_STREAMS, TAGLINE, AUDIO_QUALITY
+from .config import (AD_EVERY, AUDIO_QUALITY, BOT_NAME, MAX_STREAMS, MAX_VIDEO_STREAMS, TAGLINE,
+                     VIDEO_QUALITY)
 from .ytdl import Track, fmt_time, fresh_stream_url
 
 log = logging.getLogger("shizu.player")
 QUALITY = getattr(AudioQuality, AUDIO_QUALITY, AudioQuality.LOW)
+VQUALITY = {"360": VideoQuality.SD_360p, "480": VideoQuality.SD_480p, "720": VideoQuality.HD_720p}.get(
+    VIDEO_QUALITY, VideoQuality.SD_360p)
 
 
 class Busy(Exception):
@@ -43,6 +46,9 @@ class Player:
     def active_count(self) -> int:
         return sum(1 for s in self.chats.values() if s.current)
 
+    def video_count(self, skip: int | None = None) -> int:
+        return sum(1 for cid, s in self.chats.items() if s.current and s.current.video and cid != skip)
+
     # ---------- public API ----------
     async def add(self, chat_id: int, track: Track) -> int:
         """Returns queue position (0 = playing now)."""
@@ -55,6 +61,8 @@ class Player:
             if s.current is None:
                 if self.active_count() >= MAX_STREAMS:
                     raise Busy
+                if track.video and self.video_count() >= MAX_VIDEO_STREAMS:
+                    raise Busy("video")
                 s.queue.append(track)
                 await self._advance(chat_id)
                 return 0
@@ -150,7 +158,8 @@ class Player:
                 await self.call.play(
                     chat_id,
                     MediaStream(
-                        url, audio_parameters=QUALITY, video_flags=MediaStream.Flags.IGNORE,
+                        url, audio_parameters=QUALITY, video_parameters=VQUALITY,
+                        video_flags=MediaStream.Flags.AUTO_DETECT if track.video else MediaStream.Flags.IGNORE,
                         ffmpeg_parameters="-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5"
                         if url.startswith("http") else None,
                     ),
@@ -186,7 +195,7 @@ class Player:
     async def _send_card(self, chat_id: int, s: ChatState):
         t = s.current
         await self._drop_msg(s)
-        head = "Sponsored" if t.is_ad else "Now Streaming"
+        head = "Sponsored" if t.is_ad else ("Now Streaming · Video" if t.video else "Now Streaming")
         cap = (f"<b>{head}</b>\n<b>{html.escape(t.title)} : {fmt_time(t.duration)}</b>\n"
                f"╰ <i>{html.escape(t.requested_by or t.artist)}</i>\n\n"
                f"{html.escape(TAGLINE)}")

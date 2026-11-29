@@ -18,7 +18,7 @@ Two accounts: a **bot** (commands + buttons) and an **assistant user account**
 In a group: add the bot as **admin with "Invite users"**, start a voice chat, send `/play <song>`.
 
 ## Commands
-Everyone: `/play` `/queue`. Admins or the requester: `/pause` `/resume` `/skip` `/stop`.
+Everyone: `/play` (audio), `/vplay` (video, `VIDEO_QUALITY` 360/480/720), `/queue`. Admins or the requester: `/pause` `/resume` `/skip` `/stop`.
 Owners (`OWNER_IDS`): `/stats` shows active streams, queues and CPU/RAM. Reply to an audio file with
 `/addad Title | Sponsor | Button text | https://link`, then `/ads`, `/adon <id>`, `/adoff <id>`, `/delad <id>`.
 
