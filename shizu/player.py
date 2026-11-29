@@ -35,7 +35,7 @@ class Player:
     def __init__(self, bot: Client, call: PyTgCalls):
         self.bot, self.call = bot, call
         self.chats: dict[int, ChatState] = {}
-        call.on_update(filters.stream_end)(self._on_end)
+        call.on_update(filters.stream_end())(self._on_end)
 
     def st(self, chat_id: int) -> ChatState:
         return self.chats.setdefault(chat_id, ChatState())
@@ -48,6 +48,10 @@ class Player:
         """Returns queue position (0 = playing now)."""
         s = self.st(chat_id)
         async with s.lock:
+            if s.current is not None and not await self._alive(chat_id):
+                log.warning("state said playing but chat %s is not in a call; resetting", chat_id)
+                s.current, s.paused = None, False
+                await self._drop_msg(s)
             if s.current is None:
                 if self.active_count() >= MAX_STREAMS:
                     raise Busy
@@ -95,10 +99,21 @@ class Player:
                 pass
 
     # ---------- internals ----------
+    async def _alive(self, chat_id: int) -> bool:
+        try:
+            await self.call.time(chat_id)
+            return True
+        except Exception:
+            return False
+
     async def _on_end(self, _, update):
+        log.info("stream ended in chat %s", update.chat_id)
         s = self.st(update.chat_id)
-        async with s.lock:
-            await self._advance(update.chat_id)
+        try:
+            async with s.lock:
+                await self._advance(update.chat_id)
+        except Exception:
+            log.exception("advance after stream end failed")
 
     async def _pick_next(self, s: ChatState) -> Track | None:
         # An ad is due after every AD_EVERY songs, only if another song is waiting.
@@ -151,6 +166,7 @@ class Player:
                 await self.bot.send_message(chat_id, f"⚠️ Couldn't play <b>{html.escape(track.title)}</b>: {name}: {html.escape(str(e)[:200])}")
                 continue
             s.current, s.paused = track, False
+            log.info("now playing in %s: %s", chat_id, track.title)
             await self._send_card(chat_id, s)
             return
 
