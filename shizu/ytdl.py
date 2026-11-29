@@ -41,8 +41,8 @@ def _fmt(video: bool) -> str:
     if not video:
         return "bestaudio/best"
     h = VIDEO_QUALITY if VIDEO_QUALITY.isdigit() else "360"
-    # one combined audio+video URL (ffmpeg reads a single input) capped at the chosen height
-    return f"best[height<={h}][vcodec!=none][acodec!=none]/best[height<={h}]/best"
+    # Prefer separate video+audio (YouTube often has no combined file), fall back to combined.
+    return f"bestvideo[height<={h}]+bestaudio/best[height<={h}]/bestvideo+bestaudio/best"
 
 
 def _search(query: str, video: bool = False) -> Track | None:
@@ -53,6 +53,14 @@ def _search(query: str, video: bool = False) -> Track | None:
             info = info["entries"][0] if info["entries"] else None
     if not info:
         return None
+    url, audio_url = info.get("url"), None
+    if video and info.get("requested_formats"):
+        rf = info["requested_formats"]
+        vid = next((f for f in rf if f.get("vcodec") not in (None, "none")), rf[0])
+        aud = next((f for f in rf if f.get("vcodec") in (None, "none") and f.get("acodec") not in (None, "none")), None)
+        url, audio_url = vid["url"], (aud["url"] if aud else None)
+    if not url:
+        raise RuntimeError("no playable stream URL for this video")
     return Track(
         title=info.get("track") or info.get("title", "Unknown"),
         artist=info.get("artist") or info.get("uploader") or info.get("channel") or "Unknown",
@@ -61,8 +69,9 @@ def _search(query: str, video: bool = False) -> Track | None:
         thumb=info.get("thumbnail"),
         album=info.get("album") or "Single",
         year=str(info.get("release_year") or (info.get("upload_date") or "")[:4]),
-        stream_url=info["url"],
+        stream_url=url,
         video=video,
+        extra={"audio_url": audio_url},
     )
 
 
@@ -82,9 +91,11 @@ async def download(page_url: str) -> str:
     return await asyncio.to_thread(_download, page_url)
 
 
-async def fresh_stream_url(track: Track) -> str:
-    """YouTube stream URLs expire, so re-resolve right before playing."""
+async def fresh_stream_urls(track: Track) -> tuple[str, str | None]:
+    """YouTube stream URLs expire, so re-resolve right before playing. Returns (media, audio_or_None)."""
     if track.is_ad and track.stream_url:
-        return track.stream_url
+        return track.stream_url, None
     t = await search(track.page_url, track.video)
-    return t.stream_url if t else track.stream_url
+    if t:
+        return t.stream_url, t.extra.get("audio_url")
+    return track.stream_url, track.extra.get("audio_url")

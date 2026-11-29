@@ -102,7 +102,11 @@ async def _play(m: Message, video: bool):
         return await status.edit_text(
             "I couldn't add my assistant account. Make me admin with <b>Invite users</b>, "
             "or add the assistant manually.")
-    track = await ytdl.search(query, video)
+    try:
+        track = await ytdl.search(query, video)
+    except Exception as e:
+        log.exception("search failed")
+        return await status.edit_text(f"Couldn't fetch that: {html.escape(str(e).splitlines()[0][:180])}")
     if not track:
         return await status.edit_text("Nothing found.")
     if track.duration and track.duration > MAX_DURATION:

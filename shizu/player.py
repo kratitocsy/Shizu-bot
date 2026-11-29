@@ -12,7 +12,7 @@ from . import db
 from .card import make_card
 from .config import (AD_EVERY, AUDIO_QUALITY, BOT_NAME, MAX_STREAMS, MAX_VIDEO_STREAMS, TAGLINE,
                      VIDEO_QUALITY)
-from .ytdl import Track, fmt_time, fresh_stream_url
+from .ytdl import Track, fmt_time, fresh_stream_urls
 
 log = logging.getLogger("shizu.player")
 QUALITY = getattr(AudioQuality, AUDIO_QUALITY, AudioQuality.LOW)
@@ -154,11 +154,12 @@ class Player:
                     pass
                 return
             try:
-                url = await fresh_stream_url(track)
+                url, audio_url = await fresh_stream_urls(track)
                 await self.call.play(
                     chat_id,
                     MediaStream(
                         url, audio_parameters=QUALITY, video_parameters=VQUALITY,
+                        audio_path=audio_url,
                         video_flags=MediaStream.Flags.AUTO_DETECT if track.video else MediaStream.Flags.IGNORE,
                         ffmpeg_parameters="-reconnect 1 -reconnect_streamed 1 -reconnect_delay_max 5"
                         if url.startswith("http") else None,
